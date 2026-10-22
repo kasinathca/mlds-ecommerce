@@ -214,7 +214,17 @@ def main():
     for name,p in test_probs.items():
         roc,pr=curve_points(yt,p); curves[name]={'roc':decimate(roc),'pr':decimate(pr)}
     frac,mean=calibration_curve(yt,selected_test,n_bins=10,strategy='quantile'); calibration={'mean_predicted':mean.tolist(),'fraction_positive':frac.tolist()}
-    baseline=json.loads((ROOT/'REPORT_INPUTS/metrics/reference_metrics.json').read_text(encoding='utf-8')); write_json(RESULTS/'baseline_metrics.json',baseline['reference_model'])
+    baseline=json.loads((ROOT/'REPORT_INPUTS/metrics/reference_metrics.json').read_text(encoding='utf-8'))
+    # Recompute sklearn Average Precision for the frozen custom-logistic baseline.
+    month_codes={m:i for i,m in enumerate(['Jan','Feb','Mar','Apr','May','June','Jul','Aug','Sep','Oct','Nov','Dec'],1)}
+    month=frame.Month.map(month_codes).to_numpy()
+    bx=np.column_stack([np.log1p(frame.Administrative),np.log1p(frame.Informational),np.log1p(frame.ProductRelated),
+      np.log1p(frame.ProductRelated_Duration),frame.BounceRates*10,frame.ExitRates*10,
+      (frame.VisitorType=='New_Visitor').astype(float),(frame.VisitorType=='Other').astype(float),
+      frame.Weekend.astype(str).str.upper().eq('TRUE').astype(float),np.sin(2*np.pi*month/12),np.cos(2*np.pi*month/12)])
+    bm=baseline['reference_model']; bz=bm['intercept']+((bx[test_i]-np.asarray(bm['means']))/np.asarray(bm['stds']))@np.asarray(bm['coefs'])
+    bp=1/(1+np.exp(-bz)); bm['test_metrics']['average_precision']=float(average_precision_score(y.iloc[test_i],bp))
+    write_json(RESULTS/'baseline_metrics.json',bm)
     split={'seed':SEED,'strategy':'exact deterministic class-stratified split preserved from reference_model.mjs','train_n':len(train_i),'validation_n':len(val_i),'test_n':len(test_i),'train_positive':int(ytr.sum()),'validation_positive':int(yv.sum()),'test_positive':int(yt.sum())}
     final={'dataset':{'records':len(frame),'source_features':17,'target':'Revenue','positive':int(y.sum()),'negative':int((1-y).sum()),'exact_duplicates':int(frame.duplicated().sum()),'sha256':'b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9'},
       'split':split,'selected_model':best,'selection_rule':'highest validation F1; prefer Random Forest if within 0.01 for faithful offline inference',

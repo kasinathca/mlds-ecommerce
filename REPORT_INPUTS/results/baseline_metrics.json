@@ -18,7 +18,8 @@
     "f1": 0.3723636363636364,
     "balanced_accuracy": 0.6583399249187039,
     "roc_auc": 0.7346654613482001,
-    "pr_auc_trapezoidal_approx": 0.3013977670690554
+    "pr_auc_trapezoidal_approx": 0.3013977670690554,
+    "average_precision": 0.30385708051442817
   },
   "validation_metrics": {
     "tp": 203,

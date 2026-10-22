@@ -1,6 +1,6 @@
 """Generate publication-ready figures from canonical experiment outputs."""
 from __future__ import annotations
-import json,pickle
+import json,pickle,os,time
 from pathlib import Path
 import numpy as np,pandas as pd
 import matplotlib; matplotlib.use('Agg')
@@ -15,9 +15,20 @@ NAVY='#17466f'; BLUE='#2b6897'; TEAL='#227e72'; RED='#b05e52'; GOLD='#aa7020'; M
 plt.rcParams.update({'font.family':'DejaVu Sans','font.size':9.5,'axes.titlesize':13,'axes.labelsize':10,
  'axes.edgecolor':GRID,'text.color':'#1b3249','axes.labelcolor':'#334e62','xtick.color':MUTED,'ytick.color':MUTED,
  'figure.facecolor':'white','axes.facecolor':'white','savefig.facecolor':'white','axes.spines.top':False,'axes.spines.right':False})
+plt.rcParams['svg.hashsalt']='PurchaseIntent-2026'
 
 def save(fig,directory,name):
-    for ext in ('png','svg','pdf'): fig.savefig(directory/f'{name}.{ext}',dpi=300,bbox_inches='tight',pad_inches=.2)
+    settings={'png':{'dpi':300,'metadata':{'Software':'PurchaseIntent'}},
+      'svg':{'metadata':{'Date':None,'Creator':'PurchaseIntent'}},
+      'pdf':{'metadata':{'CreationDate':None,'ModDate':None,'Creator':'PurchaseIntent'}}}
+    for ext,extra in settings.items():
+        target=directory/f'{name}.{ext}'; temporary=directory/f'.{name}.generating.{ext}'
+        fig.savefig(temporary,format=ext,bbox_inches='tight',pad_inches=.2,**extra)
+        for attempt in range(6):
+            try: os.replace(temporary,target); break
+            except OSError:
+                if attempt==5: raise
+                time.sleep(.05*(attempt+1))
     plt.close(fig)
 def grid(ax,axis='y'): ax.grid(axis=axis,color=GRID,alpha=.75); ax.set_axisbelow(True)
 def title(ax,text,subtitle=''):

@@ -14,9 +14,9 @@ The primary model excludes `PageValues` and uses the original frozen 65/15/20 cl
 | Recall | 0.6702 | 0.5942 |
 | F1 | 0.3724 | 0.4204 |
 | ROC-AUC | 0.7347 | 0.7821 |
-| Average Precision | not directly reported* | 0.3795 |
+| Average Precision | 0.3039 | 0.3795 |
 
-The final threshold is **0.39**, selected on validation F1 before evaluating the 2,467-row test set. Test confusion counts are TN 1,614, FP 471, FN 155 and TP 227. Precision, F1, ranking performance and accuracy improve; recall declines because the final model removes many false positives. The original baseline stored a trapezoidal PR-AUC approximation (0.3014), not sklearn Average Precision, so those values should not be treated as a strict like-for-like delta.
+The final threshold is **0.39**, selected on validation F1 before evaluating the 2,467-row test set. Test confusion counts are TN 1,614, FP 471, FN 155 and TP 227. Precision, F1, ROC-AUC, Average Precision and accuracy improve; recall declines because the final model removes many false positives. Baseline Average Precision was recomputed from the preserved scores on the same frozen rows.
 
 The separate `PageValues` ablation reaches test F1 0.6830, but it is not selectable because that feature is closely associated with conversion and changes the intended prediction setting.
 
