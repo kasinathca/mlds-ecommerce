@@ -1,0 +1,9 @@
+figure,description,provenance,usage_note
+01_class_distribution.png,"12,330 UCI sessions grouped by Revenue outcome",UCI CSV class counts,"Descriptive, full source"
+02_monthly_purchase_rates.png,Observed purchase fraction for each recorded month,UCI session-month counts,Descriptive; no causal claim
+03_product_pages_grouped_rates.png,Observed fraction purchasing within page-visit count bins,UCI ProductRelated and Revenue,Associational; original records
+04_confusion_matrix.png,TN/FP/FN/TP at threshold chosen on validation,"Reference logistic 2,467-session holdout",Classifier test performance
+05_roc_curve.png,True positive rate versus false positive rate,"Reference logistic 2,467-session holdout",Points visually decimated; AUC reported from full scores
+06_precision_recall_curve.png,Precision versus recall,"Reference logistic 2,467-session holdout",Points visually decimated; not an exact AUC plot
+08_model_pipeline.png,Train/validation/test procedure,Engineering plan and model card,Technical architecture; conceptual diagram
+09_system_architecture.png,CSV to training pipeline to offline interface,Project source architecture,Technical diagram; conceptual
