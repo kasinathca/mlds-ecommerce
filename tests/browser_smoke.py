@@ -7,7 +7,7 @@ from threading import Thread
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(ROOT/'site')))
 Thread(target=server.serve_forever,daemon=True).start()
 URL=f'http://127.0.0.1:{server.server_address[1]}/index.html'
-OUT=ROOT/'docs/qa_screenshots'
+OUT=ROOT/'REPORT_INPUTS/screenshots'
 OUT.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
@@ -39,7 +39,8 @@ with sync_playwright() as p:
    page.locator('#export-segment').click()
   assert download_info.value.suggested_filename.endswith('.csv')
   page.locator('[data-page="models"]').click()
-  assert page.locator('#cm-tp').inner_text().startswith('256')
+  assert page.locator('#cm-tp').inner_text().startswith('227')
+  assert page.locator('#model-comparison-body tr').count()==5
   page.locator('[data-curve="pr"]').click()
   assert 'Precision–recall' in page.locator('#curve-caption').inner_text()
   page.evaluate('window.scrollTo({top:0,behavior:"instant"})')

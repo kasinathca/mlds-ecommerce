@@ -1,26 +1,40 @@
-# Model card — initial independent reference baseline
+# Model card — final primary classifier
 
-**Name:** Logistic regression, batch gradient descent.  
-**Task:** Retrospective binary classification of shopping sessions by Revenue outcome.  
-**Source:** UCI 468; 12,330 original records; CC BY 4.0; mirror blob e3e38a0ef9ecab0283427afa759ab58283e17efd.  
-**Class prevalence:** Purchase 1,908 (15.47%); no purchase 10,422 (84.53%).
+**Model:** RandomForestClassifier (scikit-learn)
 
-## Input signals
+**Task:** Retrospective classification of completed sessions by `Revenue` outcome.
 
-Administrative visits; informational visits; product-page visits; product-page total duration; bounce rate; exit rate; categorical visitor category (new, returning, other); weekend; month cyclical encoding. Uses 11 transformed numeric features derived from nine original columns. Counts and duration log1p-transformed; rates multiplied by 10; each transformed field standardised using training-partition mean and SD. Does **not** use PageValues.
+**Source:** UCI dataset 468, 12,330 rows, 1,908 positives, CC BY 4.0.
 
-## Split and training
+**Primary constraint:** `PageValues` is excluded.
 
-Seed 20261022, shuffle separately within each class with a specified linear congruential generator; 65/15/20 approximate class-stratified split (8,014 / 1,849 / 2,467). Train 1,200 batch-gradient steps on unweighted logistic loss with regularisation. Select decision threshold over 0.15..0.65 using validation F1; best = 0.17. Hold out test entirely from training and threshold selection. Exact algorithm is `src/reference_model.mjs`, not an sklearn training claim.
+## Features and preprocessing
 
-## Test results
+The model uses 16 source fields plus seven row-local engineered fields: total pages, total duration, three zero-safe average durations, product-page share and product-engagement intensity. Numeric missing values are median-imputed; categorical values are most-frequent-imputed and one-hot encoded inside the sklearn pipeline. All fitted preprocessing is learned from training data only.
 
-| TN | FP | FN | TP |
-|---:|---:|---:|---:|
-| 1,348 | 737 | 126 | 256 |
+## Validation and parameters
 
-Accuracy .6502; balanced accuracy .6583; precision .2578; recall .6702; F1 .3724; ROC-AUC .7347. Always-negative baseline accuracy .8452, recall 0, F1 0. Caution: ROC/PR chart displayed points are decimated for visualisation; the ROC-AUC is based on the full test scores.
+The exact original deterministic split is retained: train 8,014 (1,240 positive), validation 1,849 (286 positive), test 2,467 (382 positive), seed 20261022. A bounded four-fold stratified training search selected 240 trees, unrestricted depth, minimum leaf size 5, square-root feature sampling and balanced-subsample class weighting. Validation F1 selected threshold 0.39. The test set was not used for fitting, parameter search, threshold choice or model selection. Random Forest was selected because its validation F1 was within 0.01 of the leading candidate and it permits a compact, faithful offline export.
 
-## Appropriate use and limitations
+## Frozen-test results
 
-Useful for teaching train/validation/test, imbalance, threshold choice, logistic transformations and confusion-matrix interpretation. Not a live purchase predictor or a tool for real decisions; summary features may only become fully observed after a session. Model scores are not externally calibrated. The dataset is one-year observational data without per-row dates; generalisation to new shops, new years or demographic groups is unverified.
+| Metric | Value |
+|---|---:|
+| Accuracy | 0.7463 |
+| Balanced accuracy | 0.6842 |
+| Precision | 0.3252 |
+| Recall | 0.5942 |
+| F1 | 0.4204 |
+| ROC-AUC | 0.7821 |
+| Average Precision | 0.3795 |
+| Brier score | 0.1329 |
+
+Confusion counts: TN 1,614; FP 471; FN 155; TP 227. Compared with the frozen original logistic baseline, F1 rises from 0.3724 and precision from 0.2578, while recall falls from 0.6702. The selected score is not claimed to be a calibrated probability.
+
+## Browser inference
+
+The offline website contains a faithful export of all fitted tree nodes, preprocessing category order and threshold. Automated parity tests compare exported-model scores with Python to absolute tolerance `1e-11` on reference rows.
+
+## Limitations
+
+Completed-session inputs do not support claims of live intent forecasting. Random stratification cannot demonstrate temporal generalisation. Anonymous category codes limit interpretation. Observational relationships are not causal. The model is educational and not validated for customer targeting or other production use.
