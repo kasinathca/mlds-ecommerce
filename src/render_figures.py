@@ -1,69 +1,105 @@
-"""Make report-ready, data-backed figures, diagrams and CSVs without a report."""
+"""Generate publication-ready figures from canonical experiment outputs."""
 from __future__ import annotations
-import json
+import json,pickle
 from pathlib import Path
-import numpy as np
-import matplotlib
-matplotlib.use('Agg')
+import numpy as np,pandas as pd
+import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-ROOT=Path(__file__).resolve().parents[1]
-EVIDENCE=ROOT/'REPORT_INPUTS';FIG=EVIDENCE/'figures';FIG.mkdir(parents=True,exist_ok=True)
-M=json.loads((EVIDENCE/'metrics/reference_metrics.json').read_text(encoding='utf-8'))
-NAVY='#17466f';BLUE='#2b6897';TEAL='#227e72';MUTED='#536d81';GRID='#dbe4ec';RED='#b05e52';BG='#ffffff'
-plt.rcParams.update({'font.family':'DejaVu Sans','font.size':10,'axes.titlesize':13,'axes.labelsize':10,'axes.edgecolor':GRID,'text.color':'#1b3249','axes.labelcolor':'#334e62','xtick.color':MUTED,'ytick.color':MUTED,'figure.facecolor':BG,'axes.facecolor':BG,'savefig.facecolor':BG,'axes.spines.top':False,'axes.spines.right':False})
-def save(fig,name):
-    fig.savefig(FIG/name,dpi=190,bbox_inches='tight',pad_inches=.18)
-    plt.close(fig)
+from matplotlib.patches import FancyArrowPatch,FancyBboxPatch
+from sklearn.tree import plot_tree
 
-def annotate(ax):ax.grid(axis='y',alpha=.7,color=GRID);ax.set_axisbelow(True)
+ROOT=Path(__file__).resolve().parents[1]; REPORT=ROOT/'REPORT_INPUTS'
+EDA=REPORT/'figures/eda'; CLASS=REPORT/'figures/classification'; COMP=REPORT/'figures/model_comparison'; DIAG=REPORT/'figures/technical_diagrams'
+for d in (EDA,CLASS,COMP,DIAG): d.mkdir(parents=True,exist_ok=True)
+NAVY='#17466f'; BLUE='#2b6897'; TEAL='#227e72'; RED='#b05e52'; GOLD='#aa7020'; MUTED='#536d81'; GRID='#dbe4ec'; PALE='#f3f7fa'
+plt.rcParams.update({'font.family':'DejaVu Sans','font.size':9.5,'axes.titlesize':13,'axes.labelsize':10,
+ 'axes.edgecolor':GRID,'text.color':'#1b3249','axes.labelcolor':'#334e62','xtick.color':MUTED,'ytick.color':MUTED,
+ 'figure.facecolor':'white','axes.facecolor':'white','savefig.facecolor':'white','axes.spines.top':False,'axes.spines.right':False})
+
+def save(fig,directory,name):
+    for ext in ('png','svg','pdf'): fig.savefig(directory/f'{name}.{ext}',dpi=300,bbox_inches='tight',pad_inches=.2)
+    plt.close(fig)
+def grid(ax,axis='y'): ax.grid(axis=axis,color=GRID,alpha=.75); ax.set_axisbelow(True)
+def title(ax,text,subtitle=''):
+    ax.set_title(text,loc='left',weight='bold',pad=14)
+    if subtitle: ax.text(0,1.01,subtitle,transform=ax.transAxes,color=MUTED,fontsize=8.5,va='bottom')
+def flow(name,heading,blocks,subtitles):
+    fig,ax=plt.subplots(figsize=(13,2.7)); ax.set_xlim(0,13);ax.set_ylim(0,2.7);ax.axis('off'); ax.text(.25,2.38,heading,fontsize=14,weight='bold',color=NAVY)
+    width=(12.5-(len(blocks)-1)*.3)/len(blocks)
+    for i,(label,sub) in enumerate(zip(blocks,subtitles)):
+        x=.25+i*(width+.3); ax.add_patch(FancyBboxPatch((x,.55),width,1.15,boxstyle='round,pad=.06,rounding_size=.04',fc=PALE,ec='#a7c3d8'))
+        ax.text(x+width/2,1.25,label,ha='center',weight='bold',color=NAVY,fontsize=9.5); ax.text(x+width/2,.91,sub,ha='center',color=MUTED,fontsize=7.8)
+        if i<len(blocks)-1: ax.add_patch(FancyArrowPatch((x+width+.04,1.12),(x+width+.25,1.12),arrowstyle='-|>',mutation_scale=11,color=BLUE))
+    save(fig,DIAG,name)
 
 def render():
-    fig,ax=plt.subplots(figsize=(7.8,4.6));vals=[M['nonpurchase_sessions'],M['purchase_sessions']]
-    bars=ax.bar(['No purchase','Purchase'],vals,color=[BLUE,TEAL],width=.48)
-    for b,v in zip(bars,vals):ax.text(b.get_x()+b.get_width()/2,v+180,f'{v:,}  ({v/M["source_records"]:.1%})',ha='center',fontsize=10,weight='bold')
-    ax.set_ylim(0,11900);ax.set_ylabel('Recorded sessions');ax.set_title('Class distribution in the UCI dataset',loc='left',weight='bold');annotate(ax);save(fig,'01_class_distribution.png')
-    months=list(M['month_counts']);stats=[M['month_counts'][k] for k in months];rates=[100*v['purchases']/v['sessions'] for v in stats]
-    fig,ax=plt.subplots(figsize=(9,4.8));bars=ax.bar(months,rates,color=BLUE,width=.65)
-    for b,v in zip(bars,rates):ax.text(b.get_x()+b.get_width()/2,b.get_height()+.5,f'{v:.1f}%',fontsize=8,ha='center')
-    ax.set_ylim(0,max(rates)*1.22);ax.set_ylabel('Observed purchase rate (%)');ax.set_title('Monthly session purchase rates',loc='left',weight='bold');annotate(ax);save(fig,'02_monthly_purchase_rates.png')
-    labels=[v['label'] for v in M['product_page_bins']];r=[100*v['purchases']/v['sessions'] for v in M['product_page_bins']]
-    fig,ax=plt.subplots(figsize=(9,4.8));ax.plot(range(len(labels)),r,color=BLUE,lw=2,marker='o',ms=6)
-    ax.set_xticks(range(len(labels)),labels);ax.set_ylim(0,max(r)*1.18);ax.set_xlabel('Number of product pages visited (groups)');ax.set_ylabel('Observed purchase rate (%)');ax.set_title('Purchase outcomes by product-page count',loc='left',weight='bold');annotate(ax);save(fig,'03_product_pages_grouped_rates.png')
-    t=M['reference_model']['test_metrics'];mat=np.array([[t['tn'],t['fp']],[t['fn'],t['tp']]])
-    fig,ax=plt.subplots(figsize=(6.2,5.3));ax.imshow(mat,cmap='Blues',vmin=0,vmax=int(mat.max())*1.25)
-    for (i,j),v in np.ndenumerate(mat):ax.text(j,i,f'{int(v):,}',ha='center',va='center',color='#15324c',fontsize=21,weight='bold')
-    ax.set_xticks([0,1],['No purchase','Purchase']);ax.set_yticks([0,1],['No purchase','Purchase']);ax.set_xlabel('Predicted class');ax.set_ylabel('Actual class');ax.set_title('Held-out test confusion matrix',loc='left',pad=19,weight='bold');save(fig,'04_confusion_matrix.png')
-    fig,ax=plt.subplots(figsize=(6.7,5.3));x,y=np.array(M['reference_model']['roc_points_decimated']).T
-    ax.plot(x,y,color=BLUE,lw=2.4,label=f'Logistic baseline (AUC {t["roc_auc"]:.3f})');ax.plot([0,1],[0,1],color='#adbac5',linestyle='--',label='Random ranking')
-    ax.set_xlabel('False positive rate');ax.set_ylabel('True positive rate');ax.set_title('Holdout ROC curve (display points decimated)',loc='left',weight='bold');ax.legend(loc='lower right',frameon=False);ax.grid(color=GRID,alpha=.55);save(fig,'05_roc_curve.png')
-    fig,ax=plt.subplots(figsize=(6.7,5.3));x,y=np.array(M['reference_model']['pr_points_decimated']).T
-    ax.plot(x,y,color=TEAL,lw=2.4,label='Logistic baseline');ax.axhline(M['purchase_sessions']/M['source_records'],color='#adbac5',ls='--',label='Class prevalence')
-    ax.set_xlim(0,1);ax.set_ylim(0,1);ax.set_xlabel('Recall');ax.set_ylabel('Precision');ax.set_title('Holdout precision–recall curve (display points decimated)',loc='left',weight='bold');ax.legend(loc='upper right',frameon=False);ax.grid(color=GRID,alpha=.55);save(fig,'06_precision_recall_curve.png')
-    models=M.get('model_comparison')
-    if models:
-        names=list(models);values=[models[n]['test']['f1'] for n in names]
-        fig,ax=plt.subplots(figsize=(8,4.7));bars=ax.barh(names[::-1],values[::-1],color=BLUE)
-        for b,v in zip(bars,values[::-1]):ax.text(v+.007,b.get_y()+b.get_height()/2,f'{v:.3f}',va='center',fontsize=9)
-        ax.set_xlim(0,max(values)*1.32);ax.set_xlabel('F1-score on the held-out test set');ax.set_title('Model comparison by test-set F1',loc='left',weight='bold');save(fig,'07_model_comparison.png')
-    # Simple, sparse flow diagrams, with explicit sizes and no crossing lines.
-    pipeline=[('UCI dataset','12,330 sessions'),('Validate & select','No PageValues'),('Stratified split','65 / 15 / 20'),('Fit classifier','Train only'),('Tune threshold','Validation only'),('Evaluate & export','Untouched test')]
-    fig,ax=plt.subplots(figsize=(12.8,2.45));ax.set_xlim(-.2,12.9);ax.set_ylim(0,2.2);ax.axis('off')
-    xloc=[.10,2.28,4.46,6.64,8.82,11.0];width=1.78
-    for i,((title,sub),x) in enumerate(zip(pipeline,xloc)):
-        rect=FancyBboxPatch((x,.54),width,1.08,boxstyle='round,pad=0.09,rounding_size=.06',facecolor='#f3f7fa',edgecolor='#a7c3d8',linewidth=1)
-        ax.add_patch(rect);ax.text(x+width/2,1.21,title,ha='center',va='center',fontsize=10,weight='bold',color=NAVY);ax.text(x+width/2,.91,sub,ha='center',va='center',fontsize=8.3,color=MUTED)
-        if i<len(pipeline)-1:ax.add_patch(FancyArrowPatch((x+width+.12,1.07),(xloc[i+1]-.13,1.07),arrowstyle='-|>',mutation_scale=11,lw=1.2,color=BLUE))
-    ax.text(.1,2.02,'Reproducible classification evaluation workflow',fontsize=14,weight='bold',color=NAVY)
-    save(fig,'08_model_pipeline.png')
-    fig,ax=plt.subplots(figsize=(10.9,3.1));ax.set_xlim(0,10.9);ax.set_ylim(0,3);ax.axis('off')
-    blocks=[(.25,'Source CSV','Original UCI records'),(3.78,'Python training','Models + evidence'),(7.32,'Offline website','HTML / CSS / JS')]
-    for x,title,sub in blocks:
-        ax.add_patch(FancyBboxPatch((x,.74),3.0,1.26,boxstyle='round,pad=0.09,rounding_size=.05',facecolor='#f4f8fb',edgecolor='#a9c7d9'))
-        ax.text(x+1.5,1.53,title,ha='center',fontsize=12,weight='bold',color=NAVY)
-        ax.text(x+1.5,1.17,sub,ha='center',fontsize=9,color=MUTED)
-    for x1,x2 in [(3.32,3.7),(6.85,7.24)]:ax.add_patch(FancyArrowPatch((x1,1.35),(x2,1.35),arrowstyle='-|>',color=BLUE,mutation_scale=15,lw=1.6))
-    ax.text(.25,2.58,'PurchaseIntent — static-first system architecture',fontsize=14,color=NAVY,weight='bold')
-    save(fig,'09_system_architecture.png')
-    print('Exported',len(list(FIG.glob('*.png'))),'figures to',FIG)
-if __name__=='__main__':render()
+    F=json.loads((REPORT/'results/final_metrics.json').read_text(encoding='utf-8'))
+    base=json.loads((REPORT/'results/baseline_metrics.json').read_text(encoding='utf-8'))
+    df=pd.read_csv(ROOT/'data/raw/online_shoppers_intention.csv'); comp=pd.read_csv(REPORT/'results/model_comparison.csv')
+    cv=pd.read_csv(REPORT/'results/cross_validation_results.csv'); threshold=pd.read_csv(REPORT/'results/threshold_analysis.csv')
+    importance=pd.read_csv(REPORT/'results/feature_importance.csv'); errors=pd.read_csv(REPORT/'results/error_analysis.csv')
+    selected=F['selected_model']; selected_row=comp[comp.model==selected].iloc[0]
+    # 01 class distribution
+    fig,ax=plt.subplots(figsize=(7.6,4.6)); vals=[F['dataset']['negative'],F['dataset']['positive']]; bars=ax.bar(['No purchase','Purchase'],vals,color=[BLUE,TEAL],width=.5)
+    for b,v in zip(bars,vals): ax.text(b.get_x()+b.get_width()/2,v+180,f'{v:,} ({v/len(df):.1%})',ha='center',weight='bold')
+    ax.set_ylabel('Sessions');title(ax,'Class distribution','Full UCI dataset, n = 12,330');grid(ax);save(fig,EDA,'01_class_distribution')
+    # 02 correlation
+    numeric=df.select_dtypes(include='number').drop(columns=['PageValues']); corr=numeric.corr()
+    fig,ax=plt.subplots(figsize=(10,8)); im=ax.imshow(corr,cmap='RdBu_r',vmin=-1,vmax=1);ax.set_xticks(range(len(corr)),corr.columns,rotation=60,ha='right',fontsize=7);ax.set_yticks(range(len(corr)),corr.columns,fontsize=7)
+    title(ax,'Feature correlation heatmap','Full dataset; PageValues excluded from the primary feature set');fig.colorbar(im,ax=ax,shrink=.76,label='Pearson correlation');save(fig,EDA,'02_correlation_heatmap')
+    # 03 final confusion
+    m=F['models'][selected]['test']; mat=np.array([[m['tn'],m['fp']],[m['fn'],m['tp']]])
+    fig,ax=plt.subplots(figsize=(6,5.2));ax.imshow(mat,cmap='Blues',vmin=0,vmax=mat.max()*1.2)
+    for (i,j),v in np.ndenumerate(mat): ax.text(j,i,f'{v:,}',ha='center',va='center',fontsize=20,weight='bold')
+    ax.set_xticks([0,1],['No purchase','Purchase']);ax.set_yticks([0,1],['No purchase','Purchase']);ax.set_xlabel('Predicted');ax.set_ylabel('Actual');title(ax,f'{selected} confusion matrix',f'Frozen test set, threshold = {F["models"][selected]["threshold"]:.2f}, n = {len(df)*0+F["split"]["test_n"]:.0f}');save(fig,CLASS,'03_final_confusion_matrix')
+    # 04 confusion comparison
+    main=comp[~comp.model.str.contains('PageValues') & (comp.model!='DummyClassifier')]
+    fig,axes=plt.subplots(1,len(main),figsize=(14,3.6))
+    for ax,(_,r) in zip(axes,main.iterrows()):
+        a=np.array([[r.test_tn,r.test_fp],[r.test_fn,r.test_tp]],dtype=int);ax.imshow(a,cmap='Blues',vmin=0,vmax=2100)
+        for (i,j),v in np.ndenumerate(a):ax.text(j,i,str(v),ha='center',va='center',fontsize=11,weight='bold')
+        ax.set_xticks([0,1],['N','P']);ax.set_yticks([0,1],['N','P']);ax.set_title(r.model,fontsize=9,weight='bold')
+    fig.suptitle('Confusion matrices across primary candidate models — frozen test set',weight='bold');save(fig,CLASS,'04_confusion_matrix_comparison')
+    # 05/06 curves
+    for curve,key,xlab,ylab,ref,name in [('roc','roc','False positive rate','True positive rate','diagonal','05_roc_curves'),('pr','pr','Recall','Precision','prevalence','06_precision_recall_curves')]:
+        fig,ax=plt.subplots(figsize=(7.4,5.6))
+        for model,points in F['curves'].items():
+            if model=='DummyClassifier': continue
+            p=np.asarray(points[key]); metric=F['models'][model]['test']['roc_auc' if key=='roc' else 'average_precision']
+            ax.plot(p[:,0],p[:,1],lw=2,label=f'{model} ({metric:.3f})')
+        if ref=='diagonal': ax.plot([0,1],[0,1],'--',color='#9baaba',label='Random ranking')
+        else: ax.axhline(F['dataset']['positive']/F['dataset']['records'],ls='--',color='#9baaba',label='Class prevalence')
+        ax.set(xlim=(0,1),ylim=(0,1),xlabel=xlab,ylabel=ylab);title(ax,'ROC curves' if key=='roc' else 'Precision–recall curves','Frozen test set; legend values are ROC-AUC' if key=='roc' else 'Frozen test set; legend values are Average Precision');grid(ax,'both');ax.legend(frameon=False,fontsize=8);save(fig,CLASS,name)
+    # 07 threshold
+    fig,ax=plt.subplots(figsize=(8,5));ax.plot(threshold.threshold,threshold.precision,label='Precision',color=BLUE);ax.plot(threshold.threshold,threshold.recall,label='Recall',color=GOLD);ax.plot(threshold.threshold,threshold.f1,label='F1',color=TEAL,lw=2.5);ax.axvline(F['models'][selected]['threshold'],ls='--',color=RED,label='Selected threshold');ax.set(xlabel='Decision threshold',ylabel='Validation score',ylim=(0,1));title(ax,f'{selected}: threshold trade-off','Validation partition only; test labels were not used');grid(ax);ax.legend(frameon=False);save(fig,CLASS,'07_threshold_analysis')
+    # 08 model comparison
+    shown=comp[~comp.model.str.contains('PageValues')]; metrics=['test_f1','test_precision','test_recall','test_roc_auc','test_average_precision']; labels=['F1','Precision','Recall','ROC-AUC','Avg precision'];x=np.arange(len(shown));w=.15
+    fig,ax=plt.subplots(figsize=(11,5.4))
+    for i,(metric,label) in enumerate(zip(metrics,labels)):ax.bar(x+(i-2)*w,shown[metric],w,label=label)
+    ax.set_xticks(x,shown.model,rotation=15,ha='right');ax.set_ylim(0,1);title(ax,'Primary model evaluation comparison','Frozen test set; PageValues ablation excluded');grid(ax);ax.legend(ncol=5,frameon=False,fontsize=8);save(fig,COMP,'08_model_evaluation_comparison')
+    # 09 feature importance
+    top=importance.head(12).iloc[::-1];fig,ax=plt.subplots(figsize=(8,5.4));ax.barh(top.feature,top.importance_mean,xerr=top.importance_std,color=BLUE,ecolor=MUTED);ax.set_xlabel('Decrease in validation Average Precision after permutation');title(ax,f'{selected} permutation feature importance','Validation partition, 8 repeats; higher values indicate greater predictive contribution');grid(ax,'x');save(fig,CLASS,'09_feature_importance')
+    # 10 decision tree
+    with (ROOT/'models/decision_tree.pkl').open('rb') as h: tree_pipe=pickle.load(h)
+    names=tree_pipe.named_steps['preprocess'].get_feature_names_out();tree=tree_pipe.named_steps['model'];fig,ax=plt.subplots(figsize=(18,9));plot_tree(tree,feature_names=names,class_names=['No purchase','Purchase'],max_depth=3,filled=True,rounded=False,fontsize=6,ax=ax);title(ax,'Decision Tree candidate — first four levels','Training partition; visualization is truncated for readability');save(fig,CLASS,'10_decision_tree_visualisation')
+    # 11 calibration
+    cal=F['calibration'];fig,ax=plt.subplots(figsize=(6.5,5.4));ax.plot([0,1],[0,1],'--',color='#9baaba',label='Perfect calibration');ax.plot(cal['mean_predicted'],cal['fraction_positive'],'o-',color=BLUE,label=selected);ax.set(xlim=(0,1),ylim=(0,1),xlabel='Mean predicted score',ylabel='Observed purchase fraction');title(ax,'Reliability diagram',f'Frozen test set; Brier score = {m["brier_score"]:.3f}. Scores are not presented as calibrated probabilities.');grid(ax,'both');ax.legend(frameon=False);save(fig,CLASS,'11_probability_calibration')
+    # 12 CV
+    cvmain=cv[cv.cv_f1_mean.notna() & ~cv.model.str.contains('PageValues') & (cv.model!='DummyClassifier')];fig,ax=plt.subplots(figsize=(8,4.8));ax.bar(cvmain.model,cvmain.cv_f1_mean,yerr=cvmain.cv_f1_std,color=[BLUE,TEAL,GOLD,RED],capsize=4);ax.set_ylim(0,.55);ax.tick_params(axis='x',rotation=15);title(ax,'Cross-validation F1 comparison','Four stratified folds on the training partition; error bars show ±1 SD');grid(ax);save(fig,COMP,'12_cross_validation_comparison')
+    # 13 error analysis
+    pivot=errors.pivot(index='VisitorType',columns='error_type',values='sessions').fillna(0);cols=[c for c in ['false_positive','false_negative'] if c in pivot];fig,ax=plt.subplots(figsize=(8,4.8));pivot[cols].plot(kind='bar',ax=ax,color=[RED,GOLD]);ax.set_ylabel('Test sessions');ax.tick_params(axis='x',rotation=0);title(ax,'Prediction errors by visitor type','Frozen test set; aggregate counts, not individual narratives');grid(ax);ax.legend([c.replace('_',' ').title() for c in cols],frameon=False);save(fig,CLASS,'13_prediction_error_analysis')
+    # 14 visitor conversion
+    visitor=pd.crosstab(df.VisitorType,df.Revenue.astype(str).str.upper()).rename(columns={'TRUE':'Purchase','FALSE':'No purchase'});rate=visitor.Purchase/visitor.sum(axis=1);fig,ax=plt.subplots(figsize=(7.6,4.6));bars=ax.bar(rate.index,rate.values,color=TEAL);[ax.text(b.get_x()+b.get_width()/2,v+.006,f'{v:.1%}',ha='center',weight='bold') for b,v in zip(bars,rate)];ax.set_ylim(0,max(rate)*1.22);ax.set_ylabel('Observed purchase rate');title(ax,'Purchase distribution by visitor type','Full UCI dataset; descriptive association only');grid(ax);save(fig,EDA,'14_visitor_type_conversion')
+    # 15 ablation
+    abl=comp[comp.model.isin([selected,'PageValues ablation (not selectable)'])];fig,ax=plt.subplots(figsize=(7,4.6));bars=ax.bar(['Primary: no PageValues','Ablation: with PageValues'],abl.test_f1,color=[BLUE,RED]);[ax.text(b.get_x()+b.get_width()/2,v+.015,f'{v:.3f}',ha='center',weight='bold') for b,v in zip(bars,abl.test_f1)];ax.set_ylim(0,.8);ax.set_ylabel('Test F1');title(ax,'PageValues leakage-risk ablation','Same frozen test rows; ablation is not eligible for deployment');grid(ax);save(fig,COMP,'15_pagevalues_ablation')
+    # Technical diagrams
+    flow('16_system_architecture','System architecture',['UCI CSV','Python experiment','Evidence package','Offline website'],['validated source','pipelines + tests','tables + figures','HTML / CSS / JS'])
+    flow('17_preprocessing_workflow','Dataset preprocessing workflow',['Validate schema','Row-local features','Fold preprocessing','One-hot + impute','Classifier'],['12,330 × 18','safe divisions','train statistics only','inside pipeline','no PageValues'])
+    flow('18_training_testing_pipeline','Training and testing pipeline',['Frozen split','CV search','Validation threshold','Fix model rule','One test evaluation'],['65 / 15 / 20','training only','maximise F1','before test','final evidence'])
+    flow('19_cross_validation_workflow','Stratified cross-validation workflow',['Training set','Fold 1–4','Fit preprocessing','Score F1','Select settings'],['8,014 rows','class-preserving','within each fold','mean ± SD','refit training'])
+    flow('20_model_selection_flow','Model comparison and selection',['Dummy + Logistic','Tree + Forest','HistGradientBoosting','Validation F1','Selected model'],['reference points','nonlinear candidates','bounded grid','stability rule','Random Forest'])
+    flow('21_browser_inference_flow','Offline browser inference',['Validated form','Engineer features','One-hot encode','Traverse 240 trees','Average score + rule'],['all model inputs','same equations','stored categories','exported nodes','0.39 threshold'])
+    flow('22_confusion_matrix_interpretation','Confusion matrix interpretation',['Actual negative','Actual positive','Predicted negative','Predicted positive'],['TN or FP','FN or TP','correct TN / missed FN','false alarm FP / detected TP'])
+    print('Generated',len(list((REPORT/'figures').rglob('*.png'))),'figures in PNG/SVG/PDF')
+
+if __name__=='__main__': render()

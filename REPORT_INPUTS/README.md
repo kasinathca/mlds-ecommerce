@@ -1,17 +1,7 @@
-# REPORT_INPUTS — scientifically verified project evidence
+# PurchaseIntent report evidence package
 
-This folder is for use when drafting the eventual MLDS **project report**. It contains **no finished report**.
+This folder contains the numerical results, data definitions, methods, figures, diagrams, screenshots and verification evidence needed to prepare an academic report. It is deliberately **not** a finished report or slide deck.
 
-## Contents
+Canonical result: **Random Forest**, selected on validation F1 without `PageValues`; frozen-test F1 **0.4204**, precision **0.3252**, recall **0.5942**, ROC-AUC **0.7821**, Average Precision **0.3795**. The decision threshold is **0.39**.
 
-- `figures/` — 8 academic PNG charts and technical diagrams based on original UCI descriptive statistics and held-out reference model results.
-- `tables/` — source count breakdowns, test confusion matrix and baseline metric table.
-- `metrics/reference_metrics.json` — canonical initial dataset and reference logistic model values; training seed, split sizes, threshold, coefficients, means/SDs, and ROC/PR decimated display values.
-- `methodology/REPORT_HANDOFF.md` — mapping of figures/tables to report sections, UCI DOI, source provenance, limits and references.
-- `screenshots/` — screenshots of the actual rendered website (Chromium in-memory HTML/CSS/JS injection, not networked test).
-
-After training new scikit-learn models, regenerate figures and metrics and update this folder. Do not mix initial independent-reference metrics with newly trained scikit-learn outcomes.
-
-### No invented results
-
-All initial session counts reflect the UCI dataset; reference model test metrics were calculated from the verified public CSV, and exact test confusion counts reconcile to n=2,467. Figures 05 and 06 show visually sampled points; the reported ROC-AUC comes from the full set of test predictions, not integration of the simplified display curve.
+Use `report_evidence_index.md` as the entry point. Numerical claims should come from `results/final_metrics.json` or the matching CSV tables. The primary model excludes `PageValues`; the separately labelled ablation must not be presented as the deployed result.

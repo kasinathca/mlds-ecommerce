@@ -1,0 +1,8 @@
+statistic,value
+records,12330.0
+source_predictors,17.0
+purchase_sessions,1908.0
+nonpurchase_sessions,10422.0
+purchase_prevalence,0.15474452554744525
+exact_duplicate_rows,125.0
+missing_values,0.0

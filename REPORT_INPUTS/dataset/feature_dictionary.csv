@@ -1,0 +1,26 @@
+feature,role,definition
+Administrative,numeric,Administrative page count
+Administrative_Duration,numeric,Total administrative-page seconds
+Informational,numeric,Informational page count
+Informational_Duration,numeric,Total informational-page seconds
+ProductRelated,numeric,Product-page count
+ProductRelated_Duration,numeric,Total product-page seconds
+BounceRates,numeric,Session bounce-rate summary
+ExitRates,numeric,Session exit-rate summary
+SpecialDay,numeric,Proximity to special day
+Month,categorical,Visit month
+OperatingSystems,categorical,Anonymous operating-system code
+Browser,categorical,Anonymous browser code
+Region,categorical,Anonymous region code
+TrafficType,categorical,Anonymous traffic-source code
+VisitorType,categorical,"Returning, new, or other visitor"
+Weekend,categorical,Weekend flag
+TotalPages,engineered,Sum of three page counts
+TotalDuration,engineered,Sum of three durations
+AvgAdministrativeDuration,engineered,Administrative duration / pages; zero-safe
+AvgInformationalDuration,engineered,Informational duration / pages; zero-safe
+AvgProductDuration,engineered,Product duration / pages; zero-safe
+ProductPageShare,engineered,Product pages / total pages; zero-safe
+ProductEngagementIntensity,engineered,log1p(product pages) × log1p(product duration)
+PageValues,excluded,Conversion-associated; ablation only
+Revenue,target,Purchase outcome
