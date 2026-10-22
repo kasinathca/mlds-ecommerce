@@ -8,3 +8,4 @@ __pycache__/
 *.log
 _temp/
 qa_screenshots/
+dist/
