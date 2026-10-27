@@ -47,6 +47,11 @@ with sync_playwright() as p:
   page.wait_for_timeout(100)
   page.screenshot(path=str(OUT/f'models_{w}.png'),full_page=True)
   page.locator('[data-page="predict"]').click()
+  page.locator('[data-preset="moderate"]').click()
+  assert page.locator('#prediction-value').inner_text()=='—'
+  assert 'click Evaluate session' in page.locator('#prediction-class').inner_text()
+  page.locator('#session-form button[type=submit]').click()
+  assert page.locator('#prediction-value').inner_text().startswith('50.0')
   value=page.locator('#prediction-value').inner_text()
   page.locator('#product').fill('45')
   page.locator('#session-form button[type=submit]').click()

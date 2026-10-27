@@ -93,6 +93,14 @@
   <div class="section-heading"><p class="eyebrow">Interactive / Model demonstration</p><h1 id="predict-title">Session prediction lab</h1><p class="lead compact">Change a completed-session summary and inspect the selected Random Forest model. This is a classroom what-if analysis, not an early-session forecast.</p></div>
   <div class="prediction-layout"><article class="panel"><div class="panel-header"><div><h2>Session characteristics</h2><p>Inputs are treated as a hypothetical completed session.</p></div><button type="button" class="text-link small-link" id="reset-form" data-tip="Restore the documented default scenario values">Reset example ↺</button></div>
     <form id="session-form" autocomplete="off">
+      <div class="preset-area" aria-labelledby="preset-label">
+        <span id="preset-label" class="preset-label">Example intent levels</span>
+        <div class="preset-buttons">
+          <button type="button" class="preset-button" data-preset="low" data-tip="Populate a verified example scoring approximately 10%; click Evaluate session to run it">Low Intent (~10%)</button>
+          <button type="button" class="preset-button" data-preset="moderate" data-tip="Populate a verified example scoring approximately 50%; click Evaluate session to run it">Moderate Intent (~50%)</button>
+          <button type="button" class="preset-button" data-preset="high" data-tip="Populate a verified example scoring approximately 85%; click Evaluate session to run it">High Intent (~85%)</button>
+        </div>
+      </div>
       <div class="form-grid">
         <div class="field"><label for="product">Product pages visited <span class="help" data-tip="Number of product-related pages viewed across the session" tabindex="0">?</span></label><input id="product" name="product" type="number" min="0" max="1000" step="1" value="18" required data-tip="Enter a non-negative count of product pages"><small>Session count, not unique products</small></div>
         <div class="field"><label for="duration">Time on product pages (seconds) <span class="help" data-tip="Cumulative product page viewing duration, in seconds" tabindex="0">?</span></label><input id="duration" name="duration" type="number" min="0" max="100000" step="1" value="500" required data-tip="Enter total product page viewing time in seconds"><small>e.g., 500 = 8 min 20 sec</small></div>

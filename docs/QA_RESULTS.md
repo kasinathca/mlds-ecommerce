@@ -10,7 +10,7 @@
 - Model artifact: exported Random Forest predictions match Python within `1e-11` on reference rows.
 - Static assets: JavaScript syntax passes; canonical website metrics equal final JSON metrics.
 - Figures: 22 distinct figures/diagrams generated from actual data or outputs, each in PNG (300 DPI), SVG and PDF; all files are non-empty and indexed.
-- Python test suite: 12 passed.
+- Python test suite: 14 passed, including validation and exact-score checks for the three form presets.
 
 ## Browser QA limitation
 

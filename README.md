@@ -32,7 +32,7 @@ python -m http.server 8050 -d site
 
 Then open `http://localhost:8050`.
 
-The Prediction Lab uses the actual selected Random Forest. Its 240 fitted trees, category order and decision threshold are exported to `site/assets/model_data.js`; inference runs locally in JavaScript. The displayed value is an uncalibrated model score, not purchase certainty.
+The Prediction Lab uses the actual selected Random Forest. Its 240 fitted trees, category order and decision threshold are exported to `site/assets/model_data.js`; inference runs locally in JavaScript. Three compact presets provide verified low-, moderate- and high-intent examples without auto-submitting the form. The displayed value is an uncalibrated model score, not purchase certainty.
 
 ## Reproduce everything
 
