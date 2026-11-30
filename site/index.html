@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="PurchaseIntent — an offline academic machine-learning study of e-commerce session conversion using UCI data.">
+<title>PurchaseIntent | E-commerce conversion study</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/model_data.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="#overview" class="brand" data-tip="PurchaseIntent: MLDS laboratory project home"><span class="brand-mark" aria-hidden="true">P<span class="brand-dot">.</span></span><span class="brand-name">PurchaseIntent<span class="brand-sub">Research workspace</span></span></a>
+    <nav class="navigation" aria-label="Primary navigation">
+      <button type="button" class="nav-link active" data-page="overview" data-tip="Open the research summary and authentic data patterns" aria-current="page">Overview</button>
+      <button type="button" class="nav-link" data-page="dataset" data-tip="Explore grouped, source-derived browsing-session statistics">Dataset explorer</button>
+      <button type="button" class="nav-link" data-page="models" data-tip="Inspect model evaluation, confusion matrix, and curves">ML analysis</button>
+      <button type="button" class="nav-link" data-page="predict" data-tip="Try a local what-if session scenario using exported model weights">Prediction lab</button>
+      <button type="button" class="nav-link" data-page="method" data-tip="Review data provenance, experimental steps and limitations">Methodology</button>
+    </nav>
+    <div class="head-tag" data-tip="Course MDI4001: Machine Learning for Data Science">MDI4001 <span class="tag-divider">/</span> MLDS Lab</div>
+  </div>
+</header>
+<main id="main" class="shell">
+<section class="page active" id="page-overview" aria-labelledby="overview-title">
+  <div class="page-head">
+    <p class="eyebrow">Academic project · Applied classification</p>
+    <h1 id="overview-title">Understanding what drives<br><em>online purchasing decisions.</em></h1>
+    <p class="lead">A reproducible study of how recorded browsing-session behaviour relates to whether an online purchase occurred.</p>
+    <div class="intro-note"><span class="note-rule"></span><span>Real-world UCI dataset · Offline interactive demonstration · Transparent evaluation</span></div>
+  </div>
+  <div class="metric-grid" aria-label="Dataset at a glance">
+    <article class="metric" data-tip="Total number of session observations in the UCI dataset"><div class="metric-top"><span>Shopping sessions</span><span class="info-i" aria-hidden="true">i</span></div><strong id="stat-sessions">12,330</strong><small>Recorded sessions, original source</small></article>
+    <article class="metric" data-tip="Session records labelled Revenue=True"><div class="metric-top"><span>Purchases recorded</span><span class="info-i" aria-hidden="true">i</span></div><strong id="stat-purchases">1,908</strong><small>Sessions ending in purchase</small></article>
+    <article class="metric" data-tip="Share of UCI sessions labelled Revenue=True; not a universal e-commerce conversion rate"><div class="metric-top"><span>Observed conversion</span><span class="info-i" aria-hidden="true">i</span></div><strong id="stat-rate">15.5%</strong><small>Positive class prevalence</small></article>
+    <article class="metric" data-tip="Size of untouched, class-stratified reference-model test set"><div class="metric-top"><span>Held-out test set</span><span class="info-i" aria-hidden="true">i</span></div><strong id="stat-test">2,467</strong><small>Records not used in model fitting</small></article>
+  </div>
+  <div class="split-grid">
+    <article class="panel">
+      <div class="panel-header"><div><p class="eyebrow small">01 / Data patterns</p><h2>Purchasing by month</h2><p>Observed purchases as a share of sessions in each reported month.</p></div><span class="pill" data-tip="This is a descriptive breakdown, not a prediction or causal effect">Descriptive</span></div>
+      <div id="monthly-chart" class="chart" role="img" aria-label="Observed monthly purchase rates"></div>
+      <p class="fig-caption">UCI dataset · one-year sample. Month-level results do not control for seasonality or campaigns.</p>
+    </article>
+    <article class="panel">
+      <div class="panel-header"><div><p class="eyebrow small">02 / Problem formulation</p><h2>Why accuracy can mislead</h2><p>Most sessions do not end in a purchase.</p></div></div>
+      <div class="class-stats"><div class="class-line"><span>No purchase</span><strong>84.5%</strong></div><div class="progress-bg"><div class="progress-bar" style="width:84.5%"></div></div><div class="class-line second"><span>Purchase</span><strong>15.5%</strong></div><div class="progress-bg"><div class="progress-bar green" style="width:15.5%"></div></div></div>
+      <div class="explain-box"><span class="explain-icon" aria-hidden="true">!</span><div><strong>The majority-class trap</strong><p>A model that always predicts “no purchase” reaches about 84.5% accuracy here yet identifies no purchasers. This study also reports precision, recall, F1 and ROC-AUC.</p></div></div>
+    </article>
+  </div>
+  <div class="section-foot"><p>Research question</p><h3>Can recorded browsing behaviour distinguish purchasing sessions from non-purchasing sessions better than a simple majority-class rule?</h3><button type="button" class="text-link" data-goto="models" data-tip="Jump to classification test results">Examine model evidence <span aria-hidden="true">→</span></button></div>
+</section>
+<section class="page" id="page-dataset" aria-labelledby="dataset-title" hidden>
+  <div class="section-heading"><p class="eyebrow">Data / Exploration</p><h1 id="dataset-title">Dataset explorer</h1><p class="lead compact">Compare authentic grouped statistics from the UCI study. Filters summarize different dimensions; they do not imply row-level causal relationships.</p></div>
+  <article class="panel">
+    <div class="panel-header spread"><div><h2>Explore a grouping</h2><p>Choose a dimension to update the chart and corresponding data table.</p></div><div class="control-pair"><label for="dimension">Group sessions by</label><select id="dimension" data-tip="Select one grouping: month, visitor category, or product pages viewed"><option value="month">Month of visit</option><option value="visitor">Visitor category</option><option value="product">Product page count</option></select></div></div>
+    <div id="segment-chart" class="chart large" role="img" aria-label="Conversion rates by selected grouping"></div>
+    <div class="table-area"><table id="segment-table" aria-label="Grouped session statistics"><thead><tr><th scope="col">Group</th><th scope="col">Sessions</th><th scope="col">Purchases</th><th scope="col">Observed rate</th></tr></thead><tbody></tbody></table></div><p class="table-hint">Swipe the table horizontally to view all columns.</p>
+    <div class="panel-bottom"><span id="segment-summary" class="muted"></span><button type="button" class="secondary-button" id="export-segment" data-tip="Download the displayed grouped data as CSV">↓ Export this table (.csv)</button></div>
+  </article>
+  <div class="soft-panel"><h3>Dataset boundaries</h3><p>This is a public one-year session-level dataset, not a transaction log containing user identities or a national shopping survey. Each row is one recorded session. Grouped purchase rates describe associations, not the impact of changing a visitor's behaviour.</p></div>
+</section>
+<section class="page" id="page-models" aria-labelledby="models-title" hidden>
+  <div class="section-heading"><p class="eyebrow">Machine learning / Evaluation</p><h1 id="models-title">Model evaluation</h1><p class="lead compact">A deliberately transparent reference classifier, with holdout data, an imbalanced-class baseline and interpretable error counts.</p></div>
+  <div class="statusline"><span class="statusdot"></span><span>Reference baseline · Deterministic logistic regression</span><span class="sep-dot">·</span><span>Train 8,014</span><span class="sep-dot">·</span><span>Validate 1,849</span><span class="sep-dot">·</span><span>Test 2,467</span></div>
+  <div class="model-grid">
+    <article class="metric model-metric" data-tip="Precision = TP/(TP+FP); of sessions predicted to purchase, how many actually did"><div class="metric-top">Precision <span class="info-i">i</span></div><strong id="met-precision">25.8%</strong><small>Positive predictions that were correct</small></article>
+    <article class="metric model-metric" data-tip="Recall = TP/(TP+FN); proportion of actual purchase sessions detected"><div class="metric-top">Recall <span class="info-i">i</span></div><strong id="met-recall">67.0%</strong><small>Purchase sessions detected</small></article>
+    <article class="metric model-metric" data-tip="F1 = harmonic mean of precision and recall"><div class="metric-top">F1-score <span class="info-i">i</span></div><strong id="met-f1">0.372</strong><small>Precision–recall balance</small></article>
+    <article class="metric model-metric" data-tip="Area under the receiver operating characteristic curve (ROC-AUC); test-set ranking ability"><div class="metric-top">ROC-AUC <span class="info-i">i</span></div><strong id="met-auc">0.735</strong><small>Test-set ranking ability</small></article>
+  </div>
+  <div class="split-grid">
+    <article class="panel">
+      <div class="panel-header"><div><p class="eyebrow small">03 / Error analysis</p><h2>Confusion matrix</h2><p>Actual class by predicted class at the validation-chosen threshold.</p></div></div>
+      <div class="matrix-layout"><div class="matrix-axis">Predicted →</div><div class="matrix-head"><span>No purchase</span><span>Purchase</span></div><div class="matrix-body"><div class="matrix-rowlabel">Actual: no purchase</div><button type="button" class="matrix-cell neutral" id="cm-tn" data-tip="True negatives: correctly predicted no purchase">1,348<small>TN</small></button><button type="button" class="matrix-cell soft-red" id="cm-fp" data-tip="False positives: predicted purchase but no purchase occurred">737<small>FP</small></button><div class="matrix-rowlabel">Actual: purchase</div><button type="button" class="matrix-cell soft-red" id="cm-fn" data-tip="False negatives: purchase occurred but model predicted no purchase">126<small>FN</small></button><button type="button" class="matrix-cell neutral" id="cm-tp" data-tip="True positives: correctly detected a purchasing session">256<small>TP</small></button></div></div>
+      <p class="fig-caption">Test set n = 2,467. Positive class = purchase.</p>
+    </article>
+    <article class="panel">
+      <div class="panel-header"><div><p class="eyebrow small">04 / Classification diagnostics</p><h2>ROC & precision–recall</h2><p>Holdout ranking curves; select a view for interpretation.</p></div><div class="segmented" role="group" aria-label="Curve type"><button class="selected" data-curve="roc" type="button" data-tip="Show true-positive rate against false-positive rate">ROC</button><button data-curve="pr" type="button" data-tip="Show precision as a function of recall">Precision–recall</button></div></div>
+      <div id="curve-chart" class="chart" role="img" aria-label="Classification evaluation curve"></div><p id="curve-caption" class="fig-caption"></p>
+    </article>
+  </div>
+  <article class="panel model-compare"><div class="panel-header"><div><p class="eyebrow small">05 / Interpretation</p><h2>Why a lower accuracy is not a contradiction</h2></div></div><div class="compare-columns"><div><strong>Always no purchase</strong><div class="compare-big">84.5% <small>accuracy</small></div><p>Detects <strong>0</strong> of the 382 purchase sessions in the test set.</p></div><div><strong>Logistic reference</strong><div class="compare-big">65.0% <small>accuracy</small></div><p>Detects <strong>256</strong> of the 382 purchasing sessions, but produces false alarms.</p></div><div class="compare-takeaway"><strong>What matters?</strong><p>The choice of classification threshold changes the balance between finding purchasers and creating false positives. The operating threshold was selected only on validation data.</p></div></div></article>
+  <p class="disclosure">This first version contains one independently evaluated reference classifier, not a claim of state-of-the-art results. The included Python extension pipeline supports Decision Tree and Random Forest comparisons when the UCI CSV is downloaded.</p>
+</section>
+<section class="page" id="page-predict" aria-labelledby="predict-title" hidden>
+  <div class="section-heading"><p class="eyebrow">Interactive / Model demonstration</p><h1 id="predict-title">Session prediction lab</h1><p class="lead compact">Change an example session summary and inspect how the stored logistic model responds. This is a classroom what-if analysis, not an early-session forecast.</p></div>
+  <div class="prediction-layout"><article class="panel"><div class="panel-header"><div><h2>Session characteristics</h2><p>Inputs are treated as a hypothetical completed session.</p></div><button type="button" class="text-link small-link" id="reset-form" data-tip="Restore the documented default scenario values">Reset example ↺</button></div>
+    <form id="session-form" autocomplete="off">
+      <div class="form-grid">
+        <div class="field"><label for="product">Product pages visited <span class="help" data-tip="Number of product-related pages viewed across the session" tabindex="0">?</span></label><input id="product" name="product" type="number" min="0" max="1000" step="1" value="18" required data-tip="Enter a non-negative count of product pages"><small>Session count, not unique products</small></div>
+        <div class="field"><label for="duration">Time on product pages (seconds) <span class="help" data-tip="Cumulative product page viewing duration, in seconds" tabindex="0">?</span></label><input id="duration" name="duration" type="number" min="0" max="100000" step="1" value="500" required data-tip="Enter total product page viewing time in seconds"><small>e.g., 500 = 8 min 20 sec</small></div>
+        <div class="field"><label for="admin">Administrative pages <span class="help" data-tip="Pages for account, order or administrative processes" tabindex="0">?</span></label><input id="admin" name="admin" type="number" min="0" max="100" step="1" value="2" required data-tip="Number of administrative page views"><small>Non-product activity</small></div>
+        <div class="field"><label for="info">Informational pages <span class="help" data-tip="Pages containing information rather than product listings" tabindex="0">?</span></label><input id="info" name="info" type="number" min="0" max="100" step="1" value="1" required data-tip="Number of informational page views"><small>Non-product activity</small></div>
+        <div class="field"><label for="bounce">Bounce rate (0–0.2) <span class="help" data-tip="Session-aggregated page bounce-rate signal, limited to the original source's typical 0 to 0.2 range" tabindex="0">?</span></label><input id="bounce" name="bounce" type="number" min="0" max="0.2" step="0.005" value="0.02" required data-tip="Enter session-level bounce rate as a decimal, e.g. 0.02"><small>Decimal rate from 0 to 0.20</small></div>
+        <div class="field"><label for="exit">Exit rate (0–0.2) <span class="help" data-tip="Session-aggregated page exit-rate signal; 0.05 is 5 percent" tabindex="0">?</span></label><input id="exit" name="exit" type="number" min="0" max="0.2" step="0.005" value="0.04" required data-tip="Enter session-level exit rate as a decimal, e.g. 0.04"><small>Decimal rate from 0 to 0.20</small></div>
+        <div class="field"><label for="month">Visit month</label><select id="month" name="month" data-tip="Month of the simulated visit, used as seasonal sine and cosine features"><option>Feb</option><option>Mar</option><option>May</option><option>June</option><option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option><option selected>Nov</option><option>Dec</option></select></div>
+        <div class="field"><label for="visitor">Visitor category</label><select id="visitor" name="visitor" data-tip="Visitor category as given by the UCI source"><option>Returning_Visitor</option><option>New_Visitor</option><option>Other</option></select></div>
+      </div>
+      <label class="checkrow" data-tip="Indicates a Saturday or Sunday browsing session"><input type="checkbox" id="weekend" name="weekend"> Weekend session</label>
+      <p id="form-error" class="form-error" role="status"></p>
+      <button type="submit" class="primary-button" data-tip="Compute a local logistic regression score for these inputs">Evaluate session <span aria-hidden="true">→</span></button>
+    </form>
+    </article>
+    <aside class="result-column"><div class="result-card"><p class="eyebrow small">MODEL OUTPUT / REFERENCE CLASSIFIER</p><h2>Estimated purchase score</h2><strong class="result-number" id="prediction-value">—</strong><div class="score-bar"><div id="score-fill"></div></div><div id="prediction-class" class="result-label">Complete the form to evaluate</div><p class="result-explain" id="prediction-explanation">Predictions use a small proof-of-concept model trained on the UCI dataset.</p><div class="result-rule"></div><dl><div><dt>Operating threshold <span class="help" tabindex="0" data-tip="The threshold was chosen on the validation split for the best observed F1; it is not a universal conversion benchmark">?</span></dt><dd>17%</dd></div><div><dt>Computation <span class="help" tabindex="0" data-tip="Deterministic logistic score using exported feature means, standard deviations and coefficients">?</span></dt><dd>Local / offline</dd></div></dl></div><div class="soft-panel compact-soft"><strong>How to interpret this</strong><p>Changing one field does not prove that changing that customer behaviour will cause a purchase. This score is neither guaranteed nor externally calibrated.</p></div></aside>
+  </div>
+</section>
+<section class="page" id="page-method" aria-labelledby="method-title" hidden>
+  <div class="section-heading"><p class="eyebrow">Study / Scientific method</p><h1 id="method-title">Methodology & sources</h1><p class="lead compact">Every reported result is tied to source data, a declared split, a stated classification target and explicit limitations.</p></div>
+  <div class="method-grid">
+    <article class="panel"><p class="eyebrow small">01 / Source</p><h2>UCI Online Shoppers Purchasing Intention</h2><p>12,330 sessions collected over one year, with 1,908 positive labels. Original data were contributed by C. Okan Sakar and Yomi Kastro.</p><a target="_blank" rel="noopener noreferrer" href="https://archive.ics.uci.edu/dataset/468/online+shoppers+purchasing+intention+dataset" class="text-link" data-tip="Open the official UCI dataset citation and CC BY 4.0 licence">Official dataset & attribution ↗</a></article>
+    <article class="panel"><p class="eyebrow small">02 / Outcome</p><h2>Revenue: True or False</h2><p>Binary classification: whether the recorded session ended in a purchase. The label comes directly from the dataset; it was not inferred or constructed using arbitrary thresholds.</p></article>
+    <article class="panel"><p class="eyebrow small">03 / Feature governance</p><h2>Exclude high-risk leakage</h2><p>The initial study excludes <code>PageValues</code>, which is closely related to conversion calculations, plus unused categorical fields. All 11 transformed model inputs are calculated from nine selected source attributes.</p></article>
+    <article class="panel"><p class="eyebrow small">04 / Experiment</p><h2>Train / validate / test</h2><p>Deterministic class-stratified split: 65% train, 15% validation, 20% test. Feature statistics and model coefficients use training rows; the operating threshold is selected on validation, final performance measured once on test.</p></article>
+  </div>
+  <article class="panel protocol"><div class="panel-header"><div><p class="eyebrow small">05 / Pipeline</p><h2>Reproducible model workflow</h2></div></div><div class="process" role="list"><div role="listitem"><span class="step-num">1</span><strong>Load & validate</strong><small>Check 12,330 rows, 18 columns, target counts</small></div><div role="listitem"><span class="step-num">2</span><strong>Transform</strong><small>Log-transform counts and duration; standardise using train only</small></div><div role="listitem"><span class="step-num">3</span><strong>Fit reference model</strong><small>Batch-gradient logistic regression with regularisation</small></div><div role="listitem"><span class="step-num">4</span><strong>Select & evaluate</strong><small>Validation F1 threshold, untouched holdout metrics</small></div><div role="listitem"><span class="step-num">5</span><strong>Export evidence</strong><small>Local inference, figures, metric tables and provenance</small></div></div></article>
+  <div class="method-grid"><article class="soft-panel"><h3>Limitations</h3><p>The dataset contains session summaries from one original study period. Results are retrospective associations, not forecasts made before a visitor has browsed. The original data have no per-row chronological timestamps for forward validation. The model is a baseline and should not be deployed for actual customer targeting without stronger validation and calibration.</p></article><article class="soft-panel"><h3>Report evidence package</h3><p>Figures, source tables, raw evaluation counts, model definitions and the experiment plan are saved separately under <code>REPORT_INPUTS/</code>. These are report inputs, not a pre-written project report.</p></article></div>
+</section>
+</main>
+<footer class="footer"><div><strong>PurchaseIntent</strong> <span>· Applied Machine Learning Research</span></div><div>UCI ML Repository · DOI 10.24432/C5F88Q · CC BY 4.0</div></footer>
+<div class="tooltip" id="floating-tip" role="tooltip" hidden></div>
+</body>
+</html>
